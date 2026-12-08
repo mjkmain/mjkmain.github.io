@@ -136,6 +136,7 @@
   }
   function setEditing(on) {
     if (board.busy || landing || !revealEl.hidden) return;
+    if (on && sheet) { say(t('s.sheetlocked'), t('sh.locked')); return; }
     on = board.edit(on);
     const b = $('#lbEdit'); b.setAttribute('aria-pressed', String(on)); b.textContent = t(on ? 'btn.done' : 'btn.edit');
     if (!on) stage.focus({ preventScroll: true });
@@ -418,7 +419,8 @@
 
   // ---------- the names sheet: one name per line ----------
   const rText = $('#rText');
-  const cleanLine = s => ART.properName(String(s).replace(/\t+/g, ' ').replace(/^\s*(?:[-*•·–]|\d+[.)])\s+/, '').replace(/[,;]+\s*$/, '')).slice(0, 40);
+  const norm = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  const cleanLine = s => norm(String(s).replace(/^\s*(?:[-*•·–]|\d+[.)])\s+/, '').replace(/[,;]+\s*$/, '')).slice(0, 40).trim();
   function parseNames(text) {
     const seen = new Set(), list = [];
     let dupes = 0;
@@ -436,10 +438,12 @@
     if (board.editing) setEditing(false);
     cancel(pendingNext); pendingNext = null;
     rText.value = board.names.join('\n'); sheetCount();
-    modalEl.hidden = false; rText.focus();
+    $('#shUrl').value = sheet ? sheet.url : ''; sheetUi();
+    modalEl.hidden = false; (sheet ? $('#shOff') : rText).focus();
   }
   function closeNames() { modalEl.hidden = true; stage.focus({ preventScroll: true }); }
   function saveNames() {
+    if (sheet) return;
     const { list, dupes } = parseNames(rText.value);
     lastMark = null;
     closeNames();
@@ -456,6 +460,121 @@
     else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveNames(); }
   });
   modalEl.addEventListener('pointerdown', e => { if (e.target === modalEl) closeNames(); });
+
+  // ---------- Google Sheet: the names follow a shared sheet ----------
+  // The sheet must be readable by anyone with the link. Its link is kept in this browser only (never in the page's code).
+  // The page reads the sheet every few seconds and applies a change between draws, never during one.
+  // A name that has been drawn stays in the tray even if its row later leaves the sheet.
+  const SHEET_KEY = 'rcc-sheet', POLL = 5000;
+  let sheet = null, sheetNext = null, sheetState = 'ok', sheetBusy = false;
+  function parseSheetUrl(s) {
+    const m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(String(s)); if (!m) return null;
+    const g = /[?#&]gid=(\d+)/.exec(s);
+    return { id: m[1], gid: g ? g[1] : '', url: String(s).trim() };
+  }
+  try { const v = JSON.parse(localStorage.getItem(SHEET_KEY)); sheet = v && parseSheetUrl(v.url); } catch (e) {}
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  // one label per row with a name. The first row of a name keeps the plain name, so its label never changes when a
+  // namesake registers later; later namesakes add their lab or year, then a number.
+  function sheetNames(rows) {
+    const head = (rows[0] || []).map(h => norm(h).toLowerCase());
+    const col = (...keys) => { for (const k of keys) { const i = head.indexOf(k); if (i >= 0) return i; } return -1; };
+    const ni = col('name', '이름', '성명', '성함');
+    if (ni < 0) throw new Error('nocol');
+    const extra = [col('lab_display'), col('lab', '연구실'), col('affiliation', '소속'), col('grad_year', '졸업연도', '기수')].filter(i => i >= 0);
+    const seen = new Set(), out = [];
+    for (const r of rows.slice(1)) {
+      const name = norm(r[ni]).slice(0, 40).trim();
+      if (!name) continue;
+      let label = name;
+      if (seen.has(label.toLowerCase())) { const x = extra.map(i => norm(r[i])).find(Boolean); if (x) label = `${name} ${x}`.slice(0, 40).trim(); }
+      for (let k = 2, base = label; seen.has(label.toLowerCase()); k++) label = `${base.slice(0, 36).trim()} ${k}`;
+      seen.add(label.toLowerCase()); out.push(label);
+    }
+    return out;
+  }
+  async function fetchSheet(s) {
+    const u = `https://docs.google.com/spreadsheets/d/${s.id}/gviz/tq?tqx=out:csv&headers=1${s.gid ? `&gid=${s.gid}` : ''}`;
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+    try {
+      const r = await fetch(u, { cache: 'no-store', credentials: 'omit', signal: ac.signal });
+      if (!r.ok || !/text\/csv/.test(r.headers.get('content-type') || '')) throw new Error('access');
+      return sheetNames(parseCsv(await r.text()));
+    } finally { clearTimeout(to); }
+  }
+  function sheetLabel() {
+    const tag = $('#sheetTag');
+    tag.hidden = !sheet; tag.className = sheetState === 'err' ? 'err' : '';
+    tag.textContent = sheet ? ` ${t(sheetState === 'err' ? 'sh.tagerr' : 'sh.tag')}` : '';
+  }
+  async function pollSheet() {
+    if (!sheet || sheetBusy || document.hidden) return;
+    sheetBusy = true;
+    const s = sheet;
+    try {
+      const list = await fetchSheet(s);
+      if (sheet === s) { sheetState = 'ok'; if (list.length) sheetNext = list; }
+    } catch (e) { if (sheet === s) sheetState = 'err'; }
+    sheetBusy = false;
+    sheetLabel(); applySheet();
+  }
+  function applySheet() {
+    if (!sheet || !sheetNext || !quiet() || board.editing || !modalEl.hidden || pendingNext) return;
+    const next = sheetNext; sheetNext = null;
+    const old = board.names, has = new Set(next), was = new Set(old), marked = new Set(board.marks.map(m => m.name));
+    const kept = old.filter(n => has.has(n) || marked.has(n)), fresh = next.filter(n => !was.has(n));
+    const a = fresh.length, r = old.length - kept.length;
+    if (!a && !r) return;
+    lastMark = null;
+    board.syncNames(kept.concat(fresh));          // names keep their places; new ones join at the end
+    idle();
+    say(t('s.sheetsync'), t('sh.delta', { a, r }));
+  }
+  function sheetUi(msg, err) {
+    const on = !!sheet, st = $('#shStatus');
+    $('#shUrl').readOnly = on; $('#shConnect').hidden = on; $('#shOff').hidden = !on;
+    rText.readOnly = on; $('#rSave').hidden = on; $('#rHint').hidden = on;
+    st.className = 'hint' + (err ? ' err' : '');
+    st.textContent = msg !== undefined ? msg : on ? t('sh.on', { n: names(board.names.length) }) : '';
+  }
+  async function connectSheet() {
+    const s = parseSheetUrl($('#shUrl').value);
+    if (!s) { sheetUi(t('sh.badurl'), true); return; }
+    sheetUi(t('sh.loading'));
+    $('#shConnect').disabled = true;
+    let list = null, why = 'sh.fail';
+    try { list = await fetchSheet(s); if (!list.length) { list = null; why = 'sh.empty'; } }
+    catch (e) { if (e && e.message === 'nocol') why = 'sh.nocol'; }
+    $('#shConnect').disabled = false;
+    if (modalEl.hidden) return;
+    if (!list) { sheetUi(t(why), true); return; }
+    sheet = s; sheetNext = list; sheetState = 'ok';
+    try { localStorage.setItem(SHEET_KEY, JSON.stringify({ url: s.url })); } catch (e) {}
+    closeNames(); sheetLabel(); applySheet();
+  }
+  function disconnectSheet() {
+    sheet = null; sheetNext = null; sheetState = 'ok';
+    try { localStorage.removeItem(SHEET_KEY); } catch (e) {}
+    sheetLabel(); sheetUi(); $('#shUrl').focus();
+  }
+  $('#shConnect').addEventListener('click', connectSheet);
+  $('#shOff').addEventListener('click', disconnectSheet);
+  $('#shUrl').addEventListener('keydown', e => { if (e.key === 'Enter' && !sheet) { e.preventDefault(); connectSheet(); } });
+  setInterval(pollSheet, POLL);
+  setInterval(applySheet, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSheet(); });
 
   // ---------- performance: a render-resolution governor ----------
   // Canvas modules size their backing stores from devicePixelRatio, so capping it here lowers their cost.
@@ -483,7 +602,7 @@
 
   // ---------- language ----------
   function relabel() {
-    labelSound(); labelQuality();
+    labelSound(); labelQuality(); sheetLabel();
     $('#lbEdit').textContent = t(board.editing ? 'btn.done' : 'btn.edit');
     if (!$('#lbClear').classList.contains('arm')) $('#lbClear').textContent = t('btn.clear');
     renderLegend();
@@ -585,6 +704,7 @@
   setSpeed(speed);
   board.load(SAMPLE);
   applyMode();
+  sheetLabel(); pollSheet();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (mode === 'wheel' && !wheel.busy && !settling) renderLegend(); });
   requestAnimationFrame(frame);
   if (location.hash === '#debug') window.__draw = {

@@ -26,6 +26,12 @@ window.I18N = (() => {
       'copy.board': 'Lucky draw', 'copy.absent': 'not here',
       'r.title': 'Names', 'r.hint': 'One name per line. Names that are still on the list keep their marks.',
       'r.cancel': 'Cancel', 'r.save': 'Save', 'r.dupes': '{n} duplicates left out',
+      'sh.label': 'Google Sheet', 'sh.ph': 'Paste the sheet link', 'sh.connect': 'Connect', 'sh.off': 'Disconnect', 'sh.loading': 'Reading the sheet…',
+      'sh.badurl': 'That is not a Google Sheets link.', 'sh.fail': 'Could not read the sheet. Check that it is shared as "Anyone with the link can view".',
+      'sh.nocol': 'No "name" column found in the first row.', 'sh.empty': 'The sheet has no names yet.',
+      'sh.on': 'Connected · {n} · checked every 5 seconds. The names now come from the sheet; drawn names stay drawn.',
+      'sh.tag': '· sheet live', 'sh.tagerr': '· sheet offline', 's.sheetsync': 'NAMES UPDATED', 'sh.delta': '{a} joined · {r} left',
+      's.sheetlocked': 'SHEET CONNECTED', 'sh.locked': 'Change names in the sheet',
     },
     ko: {
       'mode.wheel': '룰렛', 'mode.board': '보드',
@@ -50,6 +56,12 @@ window.I18N = (() => {
       'copy.board': '경품 추첨', 'copy.absent': '부재',
       'r.title': '명단', 'r.hint': '한 줄에 한 명씩 적습니다. 명단에 그대로 남는 이름은 당첨·부재 표시가 유지됩니다.',
       'r.cancel': '취소', 'r.save': '저장', 'r.dupes': '중복 {n}개 제외',
+      'sh.label': 'Google 시트', 'sh.ph': '시트 링크 붙여넣기', 'sh.connect': '연결', 'sh.off': '연결 해제', 'sh.loading': '시트를 읽는 중…',
+      'sh.badurl': 'Google 시트 링크가 아닙니다.', 'sh.fail': '시트를 읽지 못했습니다. "링크가 있는 모든 사용자 보기"로 공유되어 있는지 확인하세요.',
+      'sh.nocol': '첫 행에서 name(이름) 열을 찾지 못했습니다.', 'sh.empty': '시트에 아직 이름이 없습니다.',
+      'sh.on': '연결됨 · {n} · 5초마다 확인합니다. 명단은 시트를 따라가고, 이미 뽑힌 이름은 그대로 남습니다.',
+      'sh.tag': '· 시트 연결됨', 'sh.tagerr': '· 시트 끊김', 's.sheetsync': '명단 갱신', 'sh.delta': '{a}명 추가 · {r}명 제외',
+      's.sheetlocked': '시트 연결 중', 'sh.locked': '명단은 시트에서 수정합니다',
     },
   };
   let lang = 'ko';

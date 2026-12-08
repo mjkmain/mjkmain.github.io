@@ -294,3 +294,15 @@ body.flow .wl{--rh:34px!important;--wf:19px!important}
 .btn:hover{border-bottom-color:var(--ink)}
 .btn:active{background:var(--ink);color:var(--paper)}
 #rSave{font-weight:800}
+
+/* ---------- Google Sheet link ---------- */
+.sheetrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-bottom:8px;border-bottom:1px solid rgba(28,27,31,.2)}
+.sheetrow label{font:700 14px var(--ui)}
+.sheetrow input{flex:1;min-width:200px;font:400 14px var(--ui);color:var(--ink);border:0;background:var(--wall);padding:8px 10px}
+.sheetrow input:focus{outline:2px solid var(--ink);outline-offset:0}
+.sheetrow input[readonly]{color:var(--steel)}
+#shStatus:empty{display:none}
+#shStatus.err{color:var(--tomato)}
+#rText[readonly]{color:var(--steel)}
+#sheetTag{margin-left:6px;color:#7ef0c0}
+#sheetTag.err{color:#ff8a78}

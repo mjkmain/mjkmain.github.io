@@ -74,7 +74,7 @@
 </div>
 
 <nav class="teacher" aria-label="Controls">
-  <button id="openRoster"><span data-i18n="bar.roster">Names</span> <span id="rosterCount"></span></button>
+  <button id="openRoster"><span data-i18n="bar.roster">Names</span> <span id="rosterCount"></span><span id="sheetTag" hidden></span></button>
   <button id="sound" aria-pressed="true">Sound: on</button>
   <label class="speed" for="speed"><span data-i18n="bar.speed">Speed</span> <input type="range" id="speed" min="0.5" max="3" step="0.25" value="1"> <output id="speedOut">1×</output></label>
   <button id="quality">Quality: Auto</button>
@@ -108,7 +108,14 @@
       <span class="count" id="rCount"></span>
     </div>
     <div class="sheet-body">
-      <p class="hint" data-i18n="r.hint">One name per line.</p>
+      <div class="sheetrow">
+        <label for="shUrl" data-i18n="sh.label">Google Sheet</label>
+        <input id="shUrl" type="url" spellcheck="false" autocomplete="off" data-i18n-ph="sh.ph">
+        <button class="btn" id="shConnect" data-i18n="sh.connect">Connect</button>
+        <button class="btn" id="shOff" hidden data-i18n="sh.off">Disconnect</button>
+      </div>
+      <p class="hint" id="shStatus" aria-live="polite"></p>
+      <p class="hint" id="rHint" data-i18n="r.hint">One name per line.</p>
       <textarea id="rText" spellcheck="false" aria-labelledby="rosterTitle"></textarea>
     </div>
     <div class="sheet-foot">

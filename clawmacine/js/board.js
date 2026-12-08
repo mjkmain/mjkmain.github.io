@@ -8,7 +8,7 @@ window.Board = function (box, hooks, tray) {
   const grid = box.querySelector('.lb-grid');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sfx = (n, v) => hooks.sfx && hooks.sfx(n, v);
-  const clean = s => ART.properName(s).slice(0, 40);
+  const clean = s => String(s).replace(/\s+/g, ' ').trim().slice(0, 40).trim();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   let names = [], marks = [], editing = false, busy = false, shuffling = false, drama = 0, dramaTo = 0, cols = 1, timers = [];
