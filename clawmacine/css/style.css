@@ -321,3 +321,8 @@ body[data-mode="marble"] .mb-rank{display:inline-flex}
 .lb-tools .mb-rank button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
 .lb-tools .mb-rank button[aria-checked="true"]{color:var(--ink);background:var(--mustard);border-color:var(--mustard)}
 body.flow .marblebox{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:3/4}
+/* marbles get the full height of the stage: the tools move under a shorter tray */
+body:not(.flow)[data-mode="marble"] .marblebox{top:88px;height:800px}
+body:not(.flow)[data-mode="marble"] .tray{height:412px}
+body:not(.flow)[data-mode="marble"] .lb-tools{left:1112px;top:824px;width:440px;gap:8px;font-size:15px;white-space:nowrap}
+body:not(.flow)[data-mode="marble"] .lb-tools button{padding:8px 11px}
