@@ -310,7 +310,8 @@ body.flow .wl{--rh:34px!important;--wf:19px!important}
 /* ---------- marbles (Marble Roulette by lazygyu, embedded in a frame) ---------- */
 .marblebox{display:none;position:absolute;left:30px;top:92px;width:1060px;height:708px;border-radius:8px;overflow:hidden;background:#000;
   box-shadow:0 0 0 6px #151316,0 0 0 8px rgba(255,255,255,.12),0 30px 60px -30px rgba(0,0,0,.9)}
-.marblebox iframe{display:block;width:100%;height:100%;border:0}
+/* the frame is laid out at 150% and scaled back down, so the game shows half as much again of the course in each direction */
+.marblebox iframe{display:block;width:150%;height:150%;border:0;transform:scale(.666667);transform-origin:0 0}
 body[data-mode="marble"] .marblebox{display:block}
 body[data-mode="marble"] .wheelbox,body[data-mode="marble"] .list{display:none}
 body[data-mode="marble"] #lbShuffle,body[data-mode="marble"] #lbEdit{display:none}

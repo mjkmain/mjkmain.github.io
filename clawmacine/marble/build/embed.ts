@@ -24,6 +24,13 @@ class EmbedRoulette extends Roulette {
   protected createRenderer(): RouletteRenderer {
     return new EmbedRenderer();
   }
+
+  // the original opens on the waiting marbles at 1.5x to 3x; the embedded view starts further back
+  public setMarbles(names: string[]) {
+    super.setMarbles(names);
+    const c = this._camera;
+    if (names.length) c.initializePosition({ x: c.x, y: c.y }, Math.max(1, c.zoom * 0.6));
+  }
 }
 
 options.autoRecording = false;
