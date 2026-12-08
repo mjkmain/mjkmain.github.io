@@ -4,7 +4,9 @@ window.I18N = (() => {
   const KEY = 'rcc-lang';
   const D = {
     en: {
-      'mode.wheel': 'Wheel', 'mode.board': 'Board',
+      'mode.wheel': 'Wheel', 'mode.board': 'Board', 'mode.marble': 'Marbles',
+      'btn.roll': 'Roll', 'btn.ff': 'Fast forward', 'btn.loading': 'Loading', 'btn.abort': 'Stop', 's.rolling': 'MARBLES ROLLING', 's.goal': 'GOAL', 's.loading': 'LOADING', 's.fast': 'FAST FORWARD',
+      'mb.first': 'First wins', 'mb.last': 'Last wins',
       'btn.spin': 'Spin', 'btn.light': 'Light up',
       'btn.present': 'Winner', 'btn.absent': 'Not here', 'btn.undo': 'Undo',
       'btn.shuffle': 'Shuffle', 'btn.edit': 'Edit names', 'btn.done': 'Done', 'btn.clear': 'Clear picks', 'btn.clear2': 'Press again to clear',
@@ -20,8 +22,8 @@ window.I18N = (() => {
       'stamp.present': 'WINNER', 'stamp.absent': 'NOT HERE',
       'n.names': '{n} names', 'n.name': '{n} name', 'n.left': '{n} left', 'n.leftof': '{left} of {total} left',
       'pick.n': 'Winner {n}', 'all.picked': 'All picked',
-      'btn.skip': 'Skip', 'keys.k': 'Skip',
-      'keys.space': 'Spin · Light up · Next', 'keys.p': 'Winner', 'keys.a': 'Not here, draw again', 'keys.z': 'Undo', 'keys.s': 'Shuffle the board',
+      'btn.skip': 'Skip', 'keys.k': 'Skip (marbles: fast forward)',
+      'keys.space': 'Spin · Light up · Roll · Next', 'keys.p': 'Winner', 'keys.a': 'Not here, draw again', 'keys.z': 'Undo', 'keys.s': 'Shuffle the board',
       'keys.f': 'Full screen', 'keys.m': 'Sound', 'keys.speed': 'Slower · faster', 'keys.r': 'Names',
       'copy.board': 'Lucky draw', 'copy.absent': 'not here',
       'r.title': 'Names', 'r.hint': 'One name per line. Names that are still on the list keep their marks.',
@@ -34,7 +36,9 @@ window.I18N = (() => {
       's.sheetlocked': 'SHEET CONNECTED', 'sh.locked': 'Change names in the sheet',
     },
     ko: {
-      'mode.wheel': '룰렛', 'mode.board': '보드',
+      'mode.wheel': '룰렛', 'mode.board': '보드', 'mode.marble': '구슬',
+      'btn.roll': '굴리기', 'btn.ff': '빨리 감기', 'btn.loading': '불러오는 중', 'btn.abort': '중단', 's.rolling': '구슬 굴러가는 중', 's.goal': '골인', 's.loading': '불러오는 중', 's.fast': '빨리 감기',
+      'mb.first': '1등 당첨', 'mb.last': '꼴찌 당첨',
       'btn.spin': '돌리기', 'btn.light': '뽑기',
       'btn.present': '당첨', 'btn.absent': '부재', 'btn.undo': '되돌리기',
       'btn.shuffle': '섞기', 'btn.edit': '이름 편집', 'btn.done': '완료', 'btn.clear': '결과 지우기', 'btn.clear2': '한 번 더 누르면 지워집니다',
@@ -50,8 +54,8 @@ window.I18N = (() => {
       'stamp.present': '당첨', 'stamp.absent': '부재',
       'n.names': '{n}명', 'n.name': '{n}명', 'n.left': '{n}명 남음', 'n.leftof': '{total}명 중 {left}명 남음',
       'pick.n': '{n}번째 당첨', 'all.picked': '모두 뽑힘',
-      'btn.skip': '건너뛰기', 'keys.k': '건너뛰기',
-      'keys.space': '돌리기 · 뽑기 · 다음', 'keys.p': '당첨', 'keys.a': '부재, 다시 뽑기', 'keys.z': '되돌리기', 'keys.s': '보드 섞기',
+      'btn.skip': '건너뛰기', 'keys.k': '건너뛰기 (구슬: 빨리 감기)',
+      'keys.space': '돌리기 · 뽑기 · 굴리기 · 다음', 'keys.p': '당첨', 'keys.a': '부재, 다시 뽑기', 'keys.z': '되돌리기', 'keys.s': '보드 섞기',
       'keys.f': '전체 화면', 'keys.m': '소리', 'keys.speed': '느리게 · 빠르게', 'keys.r': '명단',
       'copy.board': '경품 추첨', 'copy.absent': '부재',
       'r.title': '명단', 'r.hint': '한 줄에 한 명씩 적습니다. 명단에 그대로 남는 이름은 당첨·부재 표시가 유지됩니다.',

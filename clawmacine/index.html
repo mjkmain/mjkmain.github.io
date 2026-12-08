@@ -18,6 +18,7 @@
     <div class="modes" role="radiogroup" aria-label="Game">
       <button role="radio" id="modeWheel" aria-checked="true" data-i18n="mode.wheel">Wheel</button>
       <button role="radio" id="modeBoard" aria-checked="false" data-i18n="mode.board">Board</button>
+      <button role="radio" id="modeMarble" aria-checked="false" data-i18n="mode.marble">Marbles</button>
     </div>
     <div class="wheelbox"><canvas id="wheel" width="330" height="330" aria-label="Wheel"></canvas></div>
     <div class="boardbox" id="boardbox" role="region" aria-label="Light board">
@@ -27,12 +28,17 @@
         <div class="lb-plate" aria-hidden="true" data-i18n="plate">LUCKY DRAW</div>
       </div>
     </div>
+    <div class="marblebox"><iframe id="marble" title="Marble roulette" data-src="marble/index.html"></iframe></div>
     <button class="go" id="spin"><span id="spinLabel">Spin</span> <kbd>Space</kbd></button>
   </section>
 
   <div class="lb-tools">
     <button id="lbShuffle"><span data-i18n="btn.shuffle">Shuffle</span> <kbd>S</kbd></button>
     <button id="lbEdit" aria-pressed="false" data-i18n="btn.edit">Edit names</button>
+    <span class="mb-rank" role="radiogroup" aria-label="Winner">
+      <button id="mbFirst" role="radio" aria-checked="true" data-i18n="mb.first">First wins</button>
+      <button id="mbLast" role="radio" aria-checked="false" data-i18n="mb.last">Last wins</button>
+    </span>
     <button id="lbClear" data-i18n="btn.clear">Clear picks</button>
     <button id="lbCopy" data-i18n="btn.copy">Copy picks</button>
   </div>

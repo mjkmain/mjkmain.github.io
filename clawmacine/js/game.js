@@ -25,7 +25,7 @@
   let speed = 1;
   try { speed = Math.max(.5, Math.min(3, +localStorage.getItem('rcc-speed') || 1)); } catch (e) {}
   const T = ms => ms / speed, HOLD = ms => Math.max(1500, ms / speed);
-  try { mode = localStorage.getItem('rcc-order-mode') === 'board' ? 'board' : 'wheel'; } catch (e) {}
+  try { const m = localStorage.getItem('rcc-order-mode'); mode = m === 'board' || m === 'marble' ? m : 'wheel'; } catch (e) {}
 
   // ---------- small helpers ----------
   const names = n => I18N.count(n, 'n.name', 'n.names');
@@ -113,8 +113,51 @@
     onEditExit() { setEditing(false); },
   }, $('#lbTray'));
 
+  // ---------- marbles: Marble Roulette (lazygyu, MIT) in a frame, driven by messages ----------
+  // Every name still in play is one marble ("name*1"). The marble that reaches the goal first wins, or the last one.
+  const mb = { frame: $('#marble'), ready: false, running: false, fast: false, key: null, rank: 'first', map: new Map() };
+  try { if (localStorage.getItem('rcc-marble-rank') === 'last') mb.rank = 'last'; } catch (e) {}
+  const mbPost = m => { if (mb.frame.contentWindow) mb.frame.contentWindow.postMessage(m, location.origin); };
+  const mbLoad = () => { if (!mb.frame.getAttribute('src')) mb.frame.src = mb.frame.dataset.src; };
+  const mbSafe = n => n.replace(/\//g, '／').replace(/\*/g, '＊');     // the game reads "/" and "*" as weight and count
+  function mbSync(force) {
+    if (!mb.ready || mb.running) return;
+    const live = board.live, key = live.join('\n');
+    if (!force && key === mb.key) return;
+    mb.key = key; mb.map = new Map(live.map(n => [mbSafe(n), n]));
+    mbPost({ type: 'names', names: live.map(n => `${mbSafe(n)}*1`) });
+  }
+  function mbRank(r) {
+    if (r && mb.running) return;
+    if (r) { mb.rank = r; try { localStorage.setItem('rcc-marble-rank', r); } catch (e) {} }
+    $('#mbFirst').setAttribute('aria-checked', String(mb.rank === 'first'));
+    $('#mbLast').setAttribute('aria-checked', String(mb.rank === 'last'));
+  }
+  function mbStop() {                   // a round given up: the marbles go back to the top
+    mb.running = false; mb.fast = false; mbPost({ type: 'speed', value: speed });
+    mbSync(true); idle();
+  }
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== mb.frame.contentWindow) return;
+    const m = e.data || {};
+    if (m.source !== 'marble') return;
+    if (m.type === 'focus') { if (modalEl.hidden) stage.focus({ preventScroll: true }); }
+    else if (m.type === 'ready') { mb.ready = true; mb.key = null; mbPost({ type: 'speed', value: speed }); if (mode === 'marble') idle(); }
+    else if (m.type === 'goal' && mb.running && !settling) {
+      const name = mb.map.get(m.winner);
+      if (!name || !board.live.includes(name)) { mbStop(); return; }
+      sfx('ding'); settling = true; $('#spin').disabled = true;
+      say(t('s.goal'), name);
+      later(() => {
+        settling = false; mb.running = false; mb.fast = false; mbPost({ type: 'speed', value: speed });
+        if (mode === 'marble') showReveal(canOf(name));
+      }, T(2500));
+    }
+  });
+  [['#mbFirst', 'first'], ['#mbLast', 'last']].forEach(([id, r]) => $(id).addEventListener('click', e => { mbRank(r); release(e.currentTarget); }));
+
   // nothing is playing and nothing waits for a decision
-  const quiet = () => !board.busy && !landing && !boardPending && !settling && !wheel.busy && revealEl.hidden;
+  const quiet = () => !board.busy && !landing && !boardPending && !settling && !wheel.busy && !mb.running && revealEl.hidden;
   function idle() {
     const left = board.left, total = board.names.length;
     const blocked = board.editing || board.busy || landing;
@@ -124,6 +167,12 @@
       dealWheel();
       $('#spinLabel').textContent = t('btn.spin');
       $('#spin').disabled = !left || blocked;
+    } else if (mode === 'marble') {
+      if (mb.running || settling) return;
+      mbSync();
+      $('#spinLabel').textContent = t(mb.ready ? 'btn.roll' : 'btn.loading');
+      $('#spin').disabled = !left || blocked || !mb.ready;
+      if (!mb.ready) { say(t('s.loading')); return; }
     } else {
       $('#spinLabel').textContent = t('btn.light');
       $('#spin').disabled = !left || blocked;
@@ -144,12 +193,16 @@
   }
 
   // ---------- modes ----------
+  const skipLabel = () => { $('#skip span').textContent = t(mode === 'marble' ? 'btn.ff' : 'btn.skip'); };
   function applyMode() {
     body.dataset.mode = mode; lightDirty = true;
     $('#modeWheel').setAttribute('aria-checked', String(mode === 'wheel'));
     $('#modeBoard').setAttribute('aria-checked', String(mode === 'board'));
+    $('#modeMarble').setAttribute('aria-checked', String(mode === 'marble'));
+    if (mode === 'marble') mbLoad();
+    skipLabel();
     if (mode === 'board') board.render();      // render ends in idle()
-    else { idle(); renderLegend(); }
+    else { idle(); if (mode === 'wheel') renderLegend(); }
   }
   function setMode(m) {
     if (m === mode) return;
@@ -160,7 +213,7 @@
     mode = m; try { localStorage.setItem('rcc-order-mode', m); } catch (e) {}
     applyMode();
   }
-  [['#modeWheel', 'wheel'], ['#modeBoard', 'board']].forEach(([id, m]) =>
+  [['#modeWheel', 'wheel'], ['#modeBoard', 'board'], ['#modeMarble', 'marble']].forEach(([id, m]) =>
     $(id).addEventListener('click', e => { setMode(m); release(e.currentTarget); }));
 
   // ---------- tools: edit in place; clearing needs a second, real click ----------
@@ -201,11 +254,25 @@
     cancel(pendingNext); pendingNext = null;
     if (!board.left) { idle(); return; }
     if (mode === 'board') { board.clearWin(); board.pick(); return; }
+    if (mode === 'marble') {
+      if (!mb.ready) return;
+      mbSync(); mb.running = true; mb.fast = false;
+      mbPost({ type: 'speed', value: speed }); mbPost({ type: 'start', rank: mb.rank });
+      $('#spinLabel').textContent = t('btn.abort');
+      say(t('s.rolling'), t(mb.rank === 'last' ? 'mb.last' : 'mb.first'));
+      return;
+    }
     dealWheel();
     if (deal.length) wheel.spin();
   }
   let guardUntil = 0;                 // Skip sits where Spin is: the second click of a double click on Skip is not a Spin
-  $('#spin').addEventListener('click', e => { if (performance.now() < guardUntil) { release(e.currentTarget); return; } spin(); release(e.currentTarget); });
+  $('#spin').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (performance.now() < guardUntil) { release(b); return; }
+    // while the marbles roll the button stops the round; only a real click does, never a key
+    if (mode === 'marble' && mb.running && !settling) { if (e.detail > 0) mbStop(); release(b); return; }
+    spin(); release(b);
+  });
 
   // ---------- reveal ----------
   const pc = $('#portrait'), pg = pc.getContext('2d');
@@ -371,6 +438,7 @@
   function skippable() {
     if (!modalEl.hidden) return false;
     if (pend.size) return true;
+    if (mode === 'marble') return mb.running && !mb.fast && !settling;      // marbles cannot be skipped, only sped up
     return mode === 'wheel' ? !!wheel.canSkip : !!board.canSkip;
   }
   let skipAt = -1e9;
@@ -382,6 +450,7 @@
       let step = false;
       if (mode === 'wheel' && wheel.canSkip) { step = wheel.skip(); ts = 1; }
       else if (mode === 'board' && board.canSkip) step = board.skip();
+      else if (mode === 'marble' && mb.running && !mb.fast && !settling) { mb.fast = true; mbPost({ type: 'speed', value: 5 }); say(t('s.fast'), t(mb.rank === 'last' ? 'mb.last' : 'mb.first')); step = true; }
       if (pend.size) { flush(); step = true; }
       if (!step) break;
       did = true;
@@ -398,6 +467,7 @@
     try { localStorage.setItem('rcc-speed', speed); } catch (e) {}
     $('#speed').value = speed; $('#speedOut').textContent = `${speed}×`;
     board.setSpeed(speed);
+    if (!mb.fast) mbPost({ type: 'speed', value: speed });
   }
   $('#speed').addEventListener('input', e => setSpeed(+e.target.value));
   $('#speed').addEventListener('change', e => release(e.target));
@@ -609,6 +679,8 @@
     $('#lbEdit').textContent = t(board.editing ? 'btn.done' : 'btn.edit');
     if (!$('#lbClear').classList.contains('arm')) $('#lbClear').textContent = t('btn.clear');
     renderLegend();
+    if (mode === 'marble' && mb.running) $('#spinLabel').textContent = t('btn.abort');
+    skipLabel();
     if (mode === 'board') board.render(); else idle();
   }
   $('#lang').addEventListener('click', e => { I18N.set(I18N.lang === 'ko' ? 'en' : 'ko'); release(e.currentTarget); });
@@ -662,7 +734,7 @@
   const skipBtn = $('#skip');
   // the house light is centred on whatever the room is looking at; measured only when the layout changes
   function lightCenter() {
-    const r = $(mode === 'wheel' ? '.wheelbox' : '.boardbox').getBoundingClientRect();
+    const r = $(mode === 'wheel' ? '.wheelbox' : mode === 'board' ? '.boardbox' : '.marblebox').getBoundingClientRect();
     if (!r.width) return;
     house.style.setProperty('--cx', ((r.left + r.width / 2) / innerWidth * 100).toFixed(1) + '%');
     house.style.setProperty('--cy', ((r.top + r.height / 2) / innerHeight * 100).toFixed(1) + '%');
@@ -706,12 +778,13 @@
   labelSound(); labelQuality();
   setSpeed(speed);
   board.load(SAMPLE);
+  mbRank();
   applyMode();
   sheetLabel(); pollSheet();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (mode === 'wheel' && !wheel.busy && !settling) renderLegend(); });
   requestAnimationFrame(frame);
   if (location.hash === '#debug') window.__draw = {
-    wheel, board, skip, get deal() { return deal.slice(); }, get mode() { return mode; },
+    wheel, board, skip, mb, get deal() { return deal.slice(); }, get mode() { return mode; },
     tick(n = 60) { for (let i = 0; i < n; i++) { if (mode === 'wheel') wheel.step(1 / 60, 1 / 60); else board.step(1 / 60); } },
   };
 })();

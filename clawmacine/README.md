@@ -2,10 +2,11 @@
 
 동문회 경품 추첨용 랜덤 뽑기입니다. https://mjkmain.github.io/clawmacine/
 
-[ji-hun-git/clawmacine](https://github.com/ji-hun-git/clawmacine) (Roll Call Crane)을 기반으로, 룰렛(Wheel)과 보드(Board) 두 모드만 남겼습니다.
+[ji-hun-git/clawmacine](https://github.com/ji-hun-git/clawmacine) (Roll Call Crane)을 기반으로 룰렛(Wheel)과 보드(Board) 두 모드만 남기고, [lazygyu/roulette](https://github.com/lazygyu/roulette) (Marble Roulette, MIT)을 구슬 모드로 넣었습니다 (`marble/`, 빌드 방법은 `marble/build/README.md`).
 
 - **룰렛**: 남은 이름이 번호 칸을 하나씩 차지하고, 공이 멈춘 칸의 이름이 뽑힙니다. 남은 인원이 24명을 넘으면 돌릴 때마다 24명을 무작위로 새로 올립니다(모든 사람의 확률은 같습니다).
 - **보드**: 모든 이름이 타일로 놓이고, 불빛이 돌다가 한 이름에서 멈춥니다.
+- **구슬**: 남은 이름이 구슬 하나씩(`이름*1`)이 되어 굴러 내려갑니다. 1등으로 골인한 구슬이 당첨이며, 아래 버튼으로 꼴찌 당첨으로 바꿀 수 있습니다. 굴러가는 동안 K는 빨리 감기입니다.
 - 뽑힌 이름은 **당첨**(P) 또는 **부재**(A, 다시 뽑기)로 표시하며, 표시된 이름은 두 모드 모두에서 다음 추첨에서 빠집니다.
 - 명단(R)은 한 줄에 한 명씩 입력합니다. 명단과 결과는 브라우저에 저장됩니다.
 - **Google 시트 연결**: 명단(R) 창에 시트 링크를 붙여 넣고 연결하면 5초마다 시트를 다시 읽어 명단에 반영합니다. 시트는 "링크가 있는 모든 사용자 보기"로 공유되어 있어야 하고, 첫 행에 `name`(또는 `이름`) 열이 있어야 합니다. 기본 시트(`js/game.js`의 `DEFAULT_SHEET`)는 접속하면 자동으로 연결되고, 연결을 해제하거나 다른 시트를 연결하면 그 브라우저는 그 선택을 기억합니다.
