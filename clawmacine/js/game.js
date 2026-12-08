@@ -438,7 +438,7 @@
     if (board.editing) setEditing(false);
     cancel(pendingNext); pendingNext = null;
     rText.value = board.names.join('\n'); sheetCount();
-    $('#shUrl').value = sheet ? sheet.url : ''; sheetUi();
+    $('#shUrl').value = sheet ? sheet.url : DEFAULT_SHEET; sheetUi();
     modalEl.hidden = false; (sheet ? $('#shOff') : rText).focus();
   }
   function closeNames() { modalEl.hidden = true; stage.focus({ preventScroll: true }); }
@@ -462,17 +462,20 @@
   modalEl.addEventListener('pointerdown', e => { if (e.target === modalEl) closeNames(); });
 
   // ---------- Google Sheet: the names follow a shared sheet ----------
-  // The sheet must be readable by anyone with the link. Its link is kept in this browser only (never in the page's code).
+  // The sheet must be readable by anyone with the link. DEFAULT_SHEET is connected on its own on every visit;
+  // a browser that disconnects it, or connects another sheet, remembers that choice instead.
   // The page reads the sheet every few seconds and applies a change between draws, never during one.
   // A name that has been drawn stays in the tray even if its row later leaves the sheet.
   const SHEET_KEY = 'rcc-sheet', POLL = 5000;
+  const DEFAULT_SHEET = 'https://docs.google.com/spreadsheets/d/1rCr-2pDwBSsbORDzMuUL-iYOVC6_D1qJRXr0KFLqzLg/edit?gid=82848643#gid=82848643';
   let sheet = null, sheetNext = null, sheetState = 'ok', sheetBusy = false;
   function parseSheetUrl(s) {
     const m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(String(s)); if (!m) return null;
     const g = /[?#&]gid=(\d+)/.exec(s);
     return { id: m[1], gid: g ? g[1] : '', url: String(s).trim() };
   }
-  try { const v = JSON.parse(localStorage.getItem(SHEET_KEY)); sheet = v && parseSheetUrl(v.url); } catch (e) {}
+  sheet = parseSheetUrl(DEFAULT_SHEET);
+  try { const v = JSON.parse(localStorage.getItem(SHEET_KEY)); if (v && v.off) sheet = null; else if (v && parseSheetUrl(v.url)) sheet = parseSheetUrl(v.url); } catch (e) {}
   function parseCsv(text) {
     const rows = []; let row = [], cell = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -566,7 +569,7 @@
   }
   function disconnectSheet() {
     sheet = null; sheetNext = null; sheetState = 'ok';
-    try { localStorage.removeItem(SHEET_KEY); } catch (e) {}
+    try { localStorage.setItem(SHEET_KEY, JSON.stringify({ off: true })); } catch (e) {}
     sheetLabel(); sheetUi(); $('#shUrl').focus();
   }
   $('#shConnect').addEventListener('click', connectSheet);
