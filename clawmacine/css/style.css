@@ -327,3 +327,5 @@ body:not(.flow)[data-mode="marble"] .marblebox{top:88px;height:800px}
 body:not(.flow)[data-mode="marble"] .tray{height:412px}
 body:not(.flow)[data-mode="marble"] .lb-tools{left:1112px;top:824px;width:440px;gap:8px;font-size:15px;white-space:nowrap}
 body:not(.flow)[data-mode="marble"] .lb-tools button{padding:8px 11px}
+/* the small line under a name is a lab or an affiliation: shown as written, with room for long ones */
+.nm small{text-transform:none;letter-spacing:.02em}

@@ -52,9 +52,11 @@ window.Board = function (box, hooks, tray) {
   function tileEl(name, cls) {
     const t = document.createElement('div');
     t.className = 'tile ' + cls; t.dataset.name = name; t.setAttribute('role', 'listitem'); t.setAttribute('aria-label', name);
+    // the big line and the small line: what the host knows about the name (name and lab), or else its first word and the rest
     const [first, ...rest] = name.split(' ');
+    const lines = (hooks.linesOf && hooks.linesOf(name)) || { top: first, sub: rest.join(' ') };
     t.innerHTML = '<i class="bulb" aria-hidden="true"></i><span class="nm" aria-hidden="true"><b></b><small></small></span>';
-    t.querySelector('b').textContent = first; t.querySelector('small').textContent = rest.join(' ');
+    t.querySelector('b').textContent = lines.top; t.querySelector('small').textContent = lines.sub;
     if (editing) {
       const x = document.createElement('button'); x.className = 'del'; x.type = 'button'; x.textContent = '×';
       x.setAttribute('aria-label', `Remove ${name}`);

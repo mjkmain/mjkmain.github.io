@@ -110,6 +110,7 @@
     onPick(name) { if (mode === 'board') showReveal(canOf(name)); },
     onChange() { if (!board.busy && !landing && revealEl.hidden) idle(); },
     onDuplicate(name) { say(t('s.onboard'), name); },
+    linesOf(name) { return sheetMeta[name] || null; },
     onEditExit() { setEditing(false); },
   }, $('#lbTray'));
 
@@ -539,6 +540,10 @@
   const SHEET_KEY = 'rcc-sheet', POLL = 5000;
   const DEFAULT_SHEET = 'https://docs.google.com/spreadsheets/d/1rCr-2pDwBSsbORDzMuUL-iYOVC6_D1qJRXr0KFLqzLg/edit?gid=82848643#gid=82848643';
   let sheet = null, sheetNext = null, sheetState = 'ok', sheetBusy = false;
+  // what the sheet says about each label: { top: the name, sub: the lab }. The board prints it on the tiles.
+  const META_KEY = 'rcc-sheet-meta';
+  let sheetMeta = {};
+  try { const v = JSON.parse(localStorage.getItem(META_KEY)); if (v && typeof v === 'object') sheetMeta = v; } catch (e) {}
   function parseSheetUrl(s) {
     const m = /\/spreadsheets\/d\/([\w-]{20,})/.exec(String(s)); if (!m) return null;
     const g = /[?#&]gid=(\d+)/.exec(s);
@@ -567,15 +572,19 @@
     const ni = col('name', '이름', '성명', '성함');
     if (ni < 0) throw new Error('nocol');
     const extra = [col('lab_display'), col('lab', '연구실'), col('affiliation', '소속'), col('grad_year', '졸업연도', '기수')].filter(i => i >= 0);
-    const seen = new Set(), out = [];
+    const under = [col('lab_display'), col('lab', '연구실'), col('affiliation', '소속'), col('staff_role')].filter(i => i >= 0);
+    const seen = new Set(), out = [], meta = {};
     for (const r of rows.slice(1)) {
       const name = norm(r[ni]).slice(0, 40).trim();
       if (!name) continue;
       let label = name;
       if (seen.has(label.toLowerCase())) { const x = extra.map(i => norm(r[i])).find(Boolean); if (x) label = `${name} ${x}`.slice(0, 40).trim(); }
-      for (let k = 2, base = label; seen.has(label.toLowerCase()); k++) label = `${base.slice(0, 36).trim()} ${k}`;
+      let no = '';
+      for (let k = 2, base = label; seen.has(label.toLowerCase()); k++) { label = `${base.slice(0, 36).trim()} ${k}`; no = ` ${k}`; }
       seen.add(label.toLowerCase()); out.push(label);
+      meta[label] = { top: name, sub: ((under.map(i => norm(r[i])).find(Boolean) || '') + no).trim() };
     }
+    out.meta = meta;
     return out;
   }
   async function fetchSheet(s) {
@@ -609,7 +618,12 @@
     const old = board.names, has = new Set(next), was = new Set(old), marked = new Set(board.marks.map(m => m.name));
     const kept = old.filter(n => has.has(n) || marked.has(n)), fresh = next.filter(n => !was.has(n));
     const a = fresh.length, r = old.length - kept.length;
-    if (!a && !r) return;
+    // labels of drawn names whose rows have left the sheet keep what was known about them
+    const meta = { ...next.meta };
+    for (const n of kept) if (!meta[n] && sheetMeta[n]) meta[n] = sheetMeta[n];
+    const metaChanged = JSON.stringify(meta) !== JSON.stringify(sheetMeta);
+    if (metaChanged) { sheetMeta = meta; try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {} }
+    if (!a && !r) { if (metaChanged) board.render(); return; }
     lastMark = null;
     board.syncNames(kept.concat(fresh));          // names keep their places; new ones join at the end
     idle();
