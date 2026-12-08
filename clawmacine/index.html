@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>경품 추첨</title>
+<meta name="description" content="동문회 경품 추첨: 룰렛 또는 불빛 보드로 이름을 한 명씩 뽑습니다.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-act="order" data-mode="wheel">
+
+<div class="stage" id="stage" tabindex="-1">
+  <section class="act-order" aria-label="Draw">
+    <div class="modes" role="radiogroup" aria-label="Game">
+      <button role="radio" id="modeWheel" aria-checked="true" data-i18n="mode.wheel">Wheel</button>
+      <button role="radio" id="modeBoard" aria-checked="false" data-i18n="mode.board">Board</button>
+    </div>
+    <div class="wheelbox"><canvas id="wheel" width="330" height="330" aria-label="Wheel"></canvas></div>
+    <div class="boardbox" id="boardbox" role="region" aria-label="Light board">
+      <div class="lb-frame">
+        <div class="lb-bulbs bulbs" aria-hidden="true"></div>
+        <div class="lb-grid" role="list"></div>
+        <div class="lb-plate" aria-hidden="true" data-i18n="plate">LUCKY DRAW</div>
+      </div>
+    </div>
+    <button class="go" id="spin"><span id="spinLabel">Spin</span> <kbd>Space</kbd></button>
+  </section>
+
+  <div class="lb-tools">
+    <button id="lbShuffle"><span data-i18n="btn.shuffle">Shuffle</span> <kbd>S</kbd></button>
+    <button id="lbEdit" aria-pressed="false" data-i18n="btn.edit">Edit names</button>
+    <button id="lbClear" data-i18n="btn.clear">Clear picks</button>
+    <button id="lbCopy" data-i18n="btn.copy">Copy picks</button>
+  </div>
+
+  <section class="list" aria-label="On the wheel">
+    <h2 id="listHead">On the wheel</h2>
+    <ol class="wl" id="rows"></ol>
+    <p class="pool" id="pool"></p>
+  </section>
+
+  <section class="tray" id="lbTray" aria-label="Picked">
+    <div class="tray-plate" aria-hidden="true" data-i18n="tray.picked">WINNERS</div>
+    <div class="tray-bed">
+      <div class="tray-list" role="list"></div>
+      <div class="tray-absent-wrap" hidden><div class="tray-sub" data-i18n="tray.absent">Not here</div><div class="tray-absent" role="list"></div></div>
+    </div>
+  </section>
+
+  <button class="go ghost skip" id="skip" hidden><span data-i18n="btn.skip">Skip</span> <kbd>K</kbd></button>
+
+  <div class="caption" aria-live="polite"><b id="msg" data-i18n="s.power">POWER ON</b><span id="sub"></span></div>
+</div>
+
+<div class="house" id="house" aria-hidden="true"></div>
+<div class="bars" aria-hidden="true"><i></i><i></i></div>
+
+<div class="reveal" id="reveal" hidden role="dialog" aria-labelledby="rvFirst">
+  <canvas id="portrait" width="520" height="560" aria-hidden="true"></canvas>
+  <div class="rv-text">
+    <div class="rv-group" id="rvGroup"></div>
+    <div class="rv-name"><span id="rvFirst"></span><span id="rvLast"></span><div class="stamp" id="stamp"></div></div>
+    <div class="rv-next" id="rvNext"></div>
+  </div>
+  <div class="rv-keys" id="rvKeys">
+    <button id="here"><span data-i18n="btn.present">Winner</span> <kbd>P</kbd></button>
+    <button id="absent"><span data-i18n="btn.absent">Not here</span> <kbd>A</kbd></button>
+    <button id="undo" hidden><span data-i18n="btn.undo">Undo</span> <kbd>Z</kbd></button>
+  </div>
+</div>
+
+<nav class="teacher" aria-label="Controls">
+  <button id="openRoster"><span data-i18n="bar.roster">Names</span> <span id="rosterCount"></span></button>
+  <button id="sound" aria-pressed="true">Sound: on</button>
+  <label class="speed" for="speed"><span data-i18n="bar.speed">Speed</span> <input type="range" id="speed" min="0.5" max="3" step="0.25" value="1"> <output id="speedOut">1×</output></label>
+  <button id="quality">Quality: Auto</button>
+  <button id="full"><span data-i18n="bar.full">Full screen</span> <kbd>F</kbd></button>
+  <button id="keysBtn"><span data-i18n="bar.keys">Keys</span> <kbd>?</kbd></button>
+  <button id="lang" data-i18n="bar.lang">English</button>
+</nav>
+
+<div class="keys" id="keys" hidden>
+  <div class="keys-sheet" role="dialog" aria-label="Keys">
+    <dl>
+      <dt>Space</dt><dd data-i18n="keys.space">Spin · Light up · Next</dd>
+      <dt>K</dt><dd data-i18n="keys.k">Skip</dd>
+      <dt>S</dt><dd data-i18n="keys.s">Shuffle the board</dd>
+      <dt>P</dt><dd data-i18n="keys.p">Winner</dd>
+      <dt>A</dt><dd data-i18n="keys.a">Not here, draw again</dd>
+      <dt>Z</dt><dd data-i18n="keys.z">Undo</dd>
+      <dt>F</dt><dd data-i18n="keys.f">Full screen</dd>
+      <dt>M</dt><dd data-i18n="keys.m">Sound</dd>
+      <dt>[ ]</dt><dd data-i18n="keys.speed">Slower · faster</dd>
+      <dt>R</dt><dd data-i18n="keys.r">Names</dd>
+    </dl>
+    <button class="go" id="keysClose" data-i18n="btn.close">Close</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle" tabindex="-1">
+    <div class="sheet-head">
+      <h2 id="rosterTitle" data-i18n="r.title">Names</h2>
+      <span class="count" id="rCount"></span>
+    </div>
+    <div class="sheet-body">
+      <p class="hint" data-i18n="r.hint">One name per line.</p>
+      <textarea id="rText" spellcheck="false" aria-labelledby="rosterTitle"></textarea>
+    </div>
+    <div class="sheet-foot">
+      <span></span>
+      <div class="right">
+        <button class="btn" id="rCancel" data-i18n="r.cancel">Cancel</button>
+        <button class="btn" id="rSave" data-i18n="r.save">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/sfx.js"></script>
+<script src="js/art.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/roulette.js"></script>
+<script src="js/board.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
